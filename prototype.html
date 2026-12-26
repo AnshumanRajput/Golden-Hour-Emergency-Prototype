@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://api.qrserver.com; img-src 'self' https://api.qrserver.com data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'self'; form-action 'self'">
+  <title>Golden Hour — Emergency ID</title>
+  <style>
+    :root {
+      --ink: #192334;
+      --muted: #687386;
+      --red: #ef5b43;
+      --red-dark: #ce4432;
+      --cream: #f8f5ed;
+      --gold: #eab858;
+      --line: #deded4;
+      --white: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(234,184,88,.11), transparent 24rem),
+        linear-gradient(135deg, #fbfaf6 0%, #f3efe3 100%);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 230px minmax(0, 1fr); }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 230px;
+      padding: 28px 20px 22px;
+      display: flex; flex-direction: column;
+      border-right: 1px solid rgba(25,35,52,.08);
+      background: rgba(255,255,255,.58);
+      backdrop-filter: blur(16px);
+    }
+    .brand { display:flex; align-items:center; gap:11px; font-weight:800; letter-spacing:-.02em; }
+    .brand-mark { width:38px; height:38px; border-radius:12px; background:var(--red); display:grid; place-items:center; color:white; box-shadow:0 8px 20px rgba(239,91,67,.22); }
+    .brand-mark svg { width:21px; }
+    nav { margin-top: 42px; display:grid; gap:8px; }
+    nav button {
+      border:0; background:transparent; color:var(--muted); border-radius:11px;
+      height:46px; padding:0 13px; display:flex; align-items:center; gap:12px;
+      text-align:left; font-weight:700;
+    }
+    nav button.active { background:#fff; color:var(--ink); box-shadow:0 5px 18px rgba(39,48,63,.07); }
+    nav button svg { width:19px; }
+    .profile { margin-top:auto; display:flex; align-items:center; gap:10px; padding:10px 8px 0; }
+    .avatar { width:38px;height:38px;border-radius:50%; background:#dce6dc; display:grid;place-items:center; font-weight:800; }
+    .profile strong { display:block; font-size:13px; }
+    .profile span { color:var(--muted); font-size:12px; }
+    main { grid-column:2; padding:34px 42px 48px; max-width:1180px; width:100%; margin:auto; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:32px; }
+    .eyebrow { color:var(--red); font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; margin-bottom:5px; }
+    h1 { margin:0; font-family:Georgia, "Times New Roman", serif; font-size:36px; letter-spacing:-.04em; }
+    .status { display:flex; align-items:center; gap:8px; color:#62705e; font-size:13px; font-weight:700; }
+    .status i { width:9px;height:9px;border-radius:50%; background:#79a778; box-shadow:0 0 0 4px rgba(121,167,120,.13); }
+    .profile-picker { border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:8px 10px;font-size:12px;font-weight:700;max-width:230px; }
+    .grid { display:grid; grid-template-columns:minmax(360px, 1.25fr) minmax(300px,.75fr); gap:24px; }
+    .card { background:rgba(255,255,255,.88); border:1px solid rgba(25,35,52,.07); border-radius:20px; box-shadow:0 16px 40px rgba(56,50,38,.07); }
+    .id-card { min-height:430px; overflow:hidden; }
+    .id-head { height:86px; background:var(--red); color:white; display:flex; align-items:center; justify-content:space-between; padding:20px 26px; }
+    .id-head .name { display:flex; align-items:center; gap:14px; }
+    .cross { width:44px;height:44px;border:1px solid rgba(255,255,255,.38); border-radius:14px; display:grid;place-items:center; }
+    .cross span { position:relative; width:19px;height:19px; }
+    .cross span:before,.cross span:after { content:""; position:absolute; background:white; border-radius:2px; }
+    .cross span:before { width:19px;height:7px;top:6px; }
+    .cross span:after { width:7px;height:19px;left:6px; }
+    .id-head h2 { margin:0;font-size:18px; }
+    .id-head p { margin:3px 0 0; opacity:.8;font-size:12px; }
+    .shield { border:1px solid rgba(255,255,255,.32); border-radius:999px; padding:7px 10px; font-size:11px; font-weight:800; letter-spacing:.04em; }
+    .id-body { display:grid; grid-template-columns:1fr 190px; }
+    .details { padding:28px 26px; }
+    .details h3 { font-family:Georgia,serif; font-size:31px; margin:0 0 3px; letter-spacing:-.03em; }
+    .blood { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; margin-bottom:24px; }
+    .blood b { color:var(--red); font-size:17px; }
+    .data-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px 20px; }
+    .label { color:#8a907f; text-transform:uppercase; letter-spacing:.09em; font-size:9px; font-weight:900; margin-bottom:5px; }
+    .value { font-size:13px; font-weight:750; }
+    .qr-panel { margin:10px 10px 10px 0; border-radius:14px; background:var(--cream); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .qr { width:118px;height:118px; border-radius:10px; background:white; padding:8px; box-shadow:0 8px 22px rgba(58,48,30,.08); }
+    #emergencyQr { width:100%;height:100%;display:block;border-radius:6px;object-fit:contain; }
+    .page-url { margin-top:8px;max-width:150px;color:#78806f;font-size:9px;line-height:1.35;text-align:center;word-break:break-all; }
+    .qr-panel span { font-size:10px;font-weight:800;margin-top:10px;color:#78806f; letter-spacing:.08em; }
+    .section { margin-top:18px; border-top:1px solid #eeeee7; padding-top:20px; }
+    .right { display:grid; gap:18px; align-content:start; }
+    .panel { padding:22px; }
+    .panel-head { display:flex;justify-content:space-between;align-items:center;margin-bottom:16px; }
+    .panel-head h3 { margin:0;font-size:15px; }
+    .edit { border:0;background:#f3f3ed;color:#697060;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800; }
+    .alert-row { display:grid; grid-template-columns:38px 1fr; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid #efefe8; }
+    .alert-row:last-child { border:0; }
+    .alert-icon { width:38px;height:38px;border-radius:11px;background:#fff1ed;color:var(--red);display:grid;place-items:center;font-weight:900; }
+    .alert-row strong { display:block;font-size:12px;margin-bottom:3px; }
+    .alert-row span { color:var(--muted);font-size:11px; }
+    .contact { display:flex;align-items:center;justify-content:space-between;gap:10px; }
+    .contact-info { display:flex;align-items:center;gap:11px; }
+    .initial { width:40px;height:40px;border-radius:50%;background:#e7d9be;display:grid;place-items:center;font-family:Georgia,serif;font-weight:bold; }
+    .contact strong { display:block;font-size:13px; }
+    .contact span { color:var(--muted);font-size:11px; }
+    .call { width:38px;height:38px;border:0;border-radius:50%;background:var(--red);color:white;display:grid;place-items:center;text-decoration:none; }
+    .call svg { width:16px; }
+    .actions { display:flex;gap:10px; }
+    .actions button { flex:1;border-radius:11px;height:44px;border:1px solid var(--line);background:white;font-weight:800;font-size:12px;color:var(--ink); }
+    .actions button.primary { border-color:var(--red);background:var(--red);color:white; }
+    .toast { position:fixed; right:24px;bottom:24px; background:#192334;color:white;border-radius:12px;padding:12px 16px;font-size:13px;transform:translateY(20px);opacity:0;transition:.25s;pointer-events:none; }
+    .toast.show { transform:none;opacity:1; }
+    .header-actions { display:flex; align-items:center; gap:10px; }
+    .demo-button { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:9px; padding:8px 10px; font-size:12px; font-weight:800; }
+    .demo-screen {
+      position:fixed; inset:0; z-index:40; display:none; overflow:auto;
+      background:linear-gradient(135deg,#fbfaf6 0%,#f3efe3 100%);
+      padding:28px;
+    }
+    .demo-screen.open { display:block; }
+    .screen-top { max-width:1120px; margin:0 auto 18px; display:flex; align-items:center; justify-content:space-between; }
+    .screen-top h2 { margin:4px 0 0; font-family:Georgia,serif; font-size:32px; }
+    .screen-close { border:1px solid var(--line); background:#fff; border-radius:10px; width:42px; height:42px; font-size:20px; }
+    .login-wrap { min-height:calc(100vh - 56px); display:grid; place-items:center; }
+    .login-card { width:min(920px,100%); display:grid; grid-template-columns:.9fr 1.1fr; overflow:hidden; border:1px solid rgba(25,35,52,.08); border-radius:24px; background:#fff; box-shadow:0 20px 60px rgba(56,50,38,.12); }
+    .login-brand { padding:42px; background:var(--red); color:#fff; display:flex; flex-direction:column; justify-content:space-between; }
+    .login-brand h2 { font-family:Georgia,serif; font-size:38px; line-height:1.05; margin:18px 0 12px; }
+    .login-brand p { margin:0; opacity:.86; line-height:1.6; }
+    .login-form { padding:42px; }
+    .login-form h3 { margin:0 0 8px; font-size:22px; }
+    .login-form > p { margin:0 0 22px; color:var(--muted); font-size:13px; }
+    .login-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+    .login-tab { border:1px solid var(--line); background:#fff; border-radius:10px; padding:11px; font-weight:800; color:var(--muted); }
+    .login-tab.active { border-color:var(--red); color:var(--red); background:#fff7f4; }
+    .auth-field { display:flex; gap:8px; }
+    .auth-field input { flex:1; min-width:0; height:46px; border:1px solid var(--line); border-radius:10px; padding:0 12px; }
+    .auth-field button { border:0; border-radius:10px; background:var(--ink); color:#fff; padding:0 14px; font-weight:800; }
+    .role-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; }
+    .role-card { min-height:122px; border:1px solid var(--line); background:#fff; border-radius:14px; padding:16px; text-align:left; }
+    .role-card.selected { border:2px solid var(--red); background:#fff7f4; }
+    .role-card strong { display:block; margin-bottom:7px; }
+    .role-card span { color:var(--muted); font-size:12px; line-height:1.45; }
+    .login-submit { width:100%; height:48px; margin-top:16px; border:0; border-radius:11px; background:var(--red); color:#fff; font-weight:800; }
+    .capture-wrap { max-width:1120px; margin:auto; display:grid; grid-template-columns:minmax(360px,1fr) 280px; gap:18px; }
+    .camera { position:relative; min-height:560px; border-radius:22px; overflow:hidden; background:linear-gradient(145deg,#273442,#0e171f); color:#fff; box-shadow:0 18px 50px rgba(25,35,52,.18); }
+    #cameraFeed { width:100%; height:100%; min-height:560px; position:absolute; inset:0; object-fit:cover; }
+    .camera-fallback { position:absolute; inset:0; display:grid; place-items:center; background:radial-gradient(circle at 50% 42%,rgba(234,184,88,.28),transparent 18rem),linear-gradient(145deg,#344556,#111a23); }
+    .camera-fallback.hidden { display:none; }
+    .offline-badge { position:absolute; top:18px; left:18px; z-index:2; border-radius:999px; padding:9px 12px; background:rgba(25,35,52,.88); border:1px solid rgba(255,255,255,.18); font-size:12px; font-weight:800; }
+    .offline-badge i { display:inline-block; width:8px; height:8px; margin-right:7px; border-radius:50%; background:#eab858; }
+    .face-box { position:absolute; z-index:2; left:50%; top:44%; width:210px; height:280px; transform:translate(-50%,-50%); border:3px solid #78d7a1; border-radius:44% 44% 38% 38%; box-shadow:0 0 0 999px rgba(5,12,18,.22); }
+    .face-box:after { content:"Face detected"; position:absolute; left:50%; bottom:-36px; transform:translateX(-50%); white-space:nowrap; border-radius:999px; background:#78d7a1; color:#173d2a; font-size:11px; font-weight:900; padding:7px 10px; }
+    .capture-controls { position:absolute; z-index:3; left:0; right:0; bottom:18px; display:flex; justify-content:center; gap:10px; }
+    .capture-controls button { height:48px; border:1px solid rgba(255,255,255,.24); border-radius:999px; padding:0 18px; background:rgba(25,35,52,.86); color:#fff; font-weight:800; }
+    .capture-controls .shutter { width:64px; padding:0; border:7px solid rgba(255,255,255,.35); background:#ef5b43; background-clip:padding-box; }
+    .capture-side { display:grid; align-content:start; gap:14px; }
+    .capture-side .card { padding:20px; }
+    .sync-progress { height:8px; margin:12px 0 8px; border-radius:999px; background:#ecece5; overflow:hidden; }
+    .sync-progress i { display:block; width:38%; height:100%; border-radius:999px; background:#eab858; }
+    .hospital-wrap { max-width:1120px; margin:auto; display:grid; grid-template-columns:.8fr 1.2fr; gap:18px; }
+    .match-panel { background:#192334; color:#fff; border-radius:22px; padding:26px; }
+    .match-score { width:190px; height:190px; margin:24px auto; border-radius:50%; display:grid; place-items:center; border:16px solid #69c49a; box-shadow:0 0 0 8px rgba(105,196,154,.12); }
+    .match-score strong { display:block; font-size:38px; text-align:center; }
+    .match-score span { display:block; margin-top:-28px; color:#bdc6d2; text-align:center; }
+    .confidence-bar { height:8px; border-radius:99px; background:#303d50; overflow:hidden; }
+    .confidence-bar i { display:block; width:94.2%; height:100%; background:#69c49a; }
+    .confirm-button { width:100%; height:48px; margin-top:18px; border:0; border-radius:11px; background:#69c49a; color:#173d2a; font-weight:900; }
+    .golden-card { position:relative; min-height:520px; border-radius:22px; overflow:hidden; background:#fff; box-shadow:0 18px 50px rgba(56,50,38,.12); transition:.35s; }
+    .golden-card.locked { filter:grayscale(.8); opacity:.55; pointer-events:none; }
+    .golden-card .id-head { height:92px; }
+    .match-meta { display:flex; gap:8px; margin-bottom:18px; }
+    .match-meta span { border-radius:999px; background:#edf7f1; color:#39755a; padding:7px 10px; font-size:11px; font-weight:900; }
+    .family-wrap { max-width:1120px; margin:auto; display:grid; grid-template-columns:330px 1fr; gap:18px; }
+    .phone { width:330px; min-height:620px; border:10px solid #192334; border-radius:38px; background:#f7f7f3; margin:auto; padding:18px 14px; box-shadow:0 20px 60px rgba(25,35,52,.18); }
+    .phone-notch { width:90px; height:18px; margin:-18px auto 20px; border-radius:0 0 12px 12px; background:#192334; }
+    .phone-time { display:flex; justify-content:space-between; font-size:11px; font-weight:900; margin-bottom:14px; }
+    .alert-card { border:1px solid #eadfd2; border-radius:14px; background:#fff; padding:14px; box-shadow:0 8px 20px rgba(56,50,38,.07); }
+    .alert-card strong { display:block; margin-bottom:5px; }
+    .alert-card p { margin:0 0 10px; color:var(--muted); font-size:12px; line-height:1.45; }
+    .channel { display:flex; align-items:center; gap:8px; border-top:1px solid #efeee8; padding-top:9px; margin-top:9px; font-size:12px; font-weight:800; }
+    .channel i { width:9px; height:9px; border-radius:50%; background:#78d7a1; }
+    .map-panel { min-height:620px; border-radius:22px; overflow:hidden; background:#fff; border:1px solid rgba(25,35,52,.08); box-shadow:0 18px 50px rgba(56,50,38,.08); }
+    .map-head { display:flex; justify-content:space-between; align-items:center; padding:18px 20px; border-bottom:1px solid #efeee8; }
+    .map-head strong { display:block; }
+    .triage-chip { border-radius:999px; background:#fff1ed; color:var(--red); padding:8px 10px; font-size:11px; font-weight:900; }
+    .live-map { height:520px; position:relative; background-color:#edf0e7; background-image:linear-gradient(28deg,transparent 47%,#d9ddd1 48%,#d9ddd1 52%,transparent 53%),linear-gradient(-35deg,transparent 48%,#d9ddd1 49%,#d9ddd1 53%,transparent 54%),radial-gradient(circle at 72% 28%,#d8e5d3 0 50px,transparent 51%); background-size:180px 180px,210px 210px,100% 100%; }
+    .route { position:absolute; left:17%; top:68%; width:65%; height:3px; background:var(--red); transform:rotate(-28deg); transform-origin:left; box-shadow:0 0 0 3px rgba(239,91,67,.12); }
+    .route-dot { position:absolute; width:18px; height:18px; border-radius:50%; background:var(--red); border:4px solid #fff; box-shadow:0 4px 12px rgba(25,35,52,.24); }
+    .route-dot.start { left:15%; top:65%; }.route-dot.end { right:17%; top:26%; background:#69c49a; }
+    @media (max-width:900px) {
+      .shell { grid-template-columns:78px 1fr; }.sidebar{width:78px;padding:24px 14px}.brand-name,.nav-label,.profile div,.profile { justify-content:center }.brand{justify-content:center}.profile{padding:10px 0 0}nav button{justify-content:center;padding:0}.nav-label{display:none}main{grid-column:2;padding:28px 24px}.grid{grid-template-columns:1fr}.right{grid-template-columns:1fr 1fr}.actions{grid-column:1/-1}.profile-picker{max-width:190px}
+    }
+    @media (max-width:620px) {
+      .shell { display:block }.sidebar{position:fixed;z-index:10;inset:auto 12px 12px;width:auto;height:62px;border:1px solid #eee;border-radius:18px;padding:7px;box-shadow:0 12px 30px rgba(30,35,45,.12)}.brand,.profile{display:none}nav{margin:0;grid-template-columns:repeat(4,1fr);gap:3px}nav button{height:48px}nav button.active{box-shadow:none;background:#f5f2ea}main{padding:24px 16px 92px}.grid{display:block}.right{display:grid;grid-template-columns:1fr;margin-top:18px}.id-body{grid-template-columns:1fr}.qr-panel{display:none}.id-card{min-height:auto}.details{padding:24px 20px}.id-head{padding:16px 18px}.shield{display:none}h1{font-size:30px}.status{display:none}.data-grid{gap:16px}.actions{display:flex}.brand-mark{width:34px;height:34px}
+      .header-actions { flex-wrap:wrap; justify-content:flex-end }.profile-picker{max-width:150px}.demo-screen{padding:16px}.login-card{grid-template-columns:1fr}.login-brand{min-height:170px;padding:24px}.login-form{padding:24px}.role-grid{grid-template-columns:1fr}.capture-wrap,.hospital-wrap,.family-wrap{grid-template-columns:1fr}.camera,.camera-fallback,#cameraFeed{min-height:520px}.capture-side{grid-template-columns:1fr 1fr}.phone{width:min(330px,100%)}.map-panel{min-height:520px}.live-map{height:420px}.screen-top h2{font-size:26px}
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3Z" fill="currentColor"/></svg></div>
+        <span class="brand-name">Golden Hour</span>
+      </div>
+      <nav>
+        <button class="active" aria-label="Emergency ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h10M7 12h5"/></svg><span class="nav-label">Emergency ID</span></button>
+        <button aria-label="Capture" data-open-screen="captureScreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h3l2-3h6l2 3h3v12H4Z"/><circle cx="12" cy="13" r="3"/></svg><span class="nav-label">Capture</span></button>
+        <button aria-label="Hospital" data-open-screen="hospitalScreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21V7h18v14M8 21v-6h8v6M12 10v4m-2-2h4"/></svg><span class="nav-label">Hospital</span></button>
+        <button aria-label="Family" data-open-screen="familyScreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 21c.8-4 3.1-6 7-6s6.2 2 7 6"/></svg><span class="nav-label">Family</span></button>
+      </nav>
+      <div class="profile"><div class="avatar" id="sidebarAvatar">BP</div><div><strong id="sidebarName">Biswajit Panda</strong><span>Personal profile</span></div></div>
+    </aside>
+
+    <main>
+      <header>
+        <div><div class="eyebrow">Personal health record</div><h1>Emergency ID</h1></div>
+        <div class="header-actions">
+          <select class="profile-picker" id="profilePicker" aria-label="Choose emergency profile"></select>
+          <button class="demo-button" id="openLogin">Sign in</button>
+          <div class="status"><i></i> ID is active</div>
+        </div>
+      </header>
+      <div class="grid">
+        <section>
+          <article class="card id-card">
+            <div class="id-head">
+              <div class="name"><div class="cross"><span></span></div><div><h2>GOLDEN HOUR</h2><p>Emergency medical information</p></div></div>
+              <div class="shield">ID • GH-2048</div>
+            </div>
+            <div class="id-body">
+              <div class="details">
+                <h3 id="patientName">Alex Rivera</h3>
+                <div class="blood">Blood type <b id="bloodGroup">O+</b></div>
+                <div class="data-grid">
+                  <div><div class="label">Approx age</div><div class="value" id="approxAge">49</div></div>
+                  <div><div class="label">Allergies</div><div class="value" id="knownAllergies">None Reported</div></div>
+                  <div><div class="label">Gender</div><div class="value" id="gender">Male</div></div>
+                  <div><div class="label">Preferred language</div><div class="value" id="language">Odia</div></div>
+                </div>
+                <div class="section"><div class="label">Primary triage location</div><div class="value" id="hospital">SCB Medical College, Cuttack</div></div>
+              </div>
+              <div class="qr-panel">
+                <div class="qr"><img id="emergencyQr" alt="QR code for this emergency ID"></div>
+                <span>SCAN TO VIEW</span>
+                <a class="page-url" id="pageUrl" href="http://10.186.148.70:8081/prototype.html"></a>
+              </div>
+            </div>
+          </article>
+          <div class="actions" style="margin-top:18px"><button id="share">Share emergency ID</button><button id="download" class="primary">Download card</button></div>
+        </section>
+
+        <aside class="right">
+          <section class="card panel">
+            <div class="panel-head"><h3>Medical alerts</h3><button class="edit" data-toast="Medical alerts opened for editing">Edit</button></div>
+            <div class="alert-row"><div class="alert-icon">!</div><div><strong>Known allergy</strong><span id="allergyDetail">None Reported</span></div></div>
+            <div class="alert-row"><div class="alert-icon">+</div><div><strong>Critical condition</strong><span id="conditionDetail">Hypertension</span></div></div>
+          </section>
+          <section class="card panel">
+            <div class="panel-head"><h3>Emergency contact</h3><button class="edit" data-toast="Emergency contacts opened">Manage</button></div>
+            <div class="contact">
+              <div class="contact-info"><div class="initial" id="contactInitial">HR</div><div><strong id="contactRole">Workplace HR</strong><span id="contactSecondary">Friend</span></div></div>
+              <a class="call" href="#" aria-label="Emergency contact unavailable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg></a>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <section class="demo-screen" id="loginScreen" aria-label="Login and role selection">
+    <div class="login-wrap">
+      <div class="login-card">
+        <div class="login-brand">
+          <div class="brand-mark" style="width:46px;height:46px"><svg viewBox="0 0 24 24" fill="none"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3Z" fill="currentColor"/></svg></div>
+          <div><h2>Golden Hour</h2><p>Verified emergency care begins with the right identity and role.</p></div>
+        </div>
+        <div class="login-form">
+          <h3>Secure sign in</h3>
+          <p>Choose your authentication method and responder role.</p>
+          <div class="login-tabs">
+            <button class="login-tab active" data-auth="mobile">Mobile OTP</button>
+            <button class="login-tab" data-auth="abha">ABHA Login</button>
+          </div>
+          <div class="auth-field">
+            <input id="authInput" aria-label="Authentication identifier" inputmode="tel" placeholder="Enter mobile number" />
+            <button id="sendOtp">Send OTP</button>
+          </div>
+          <div class="role-grid" id="roleGrid">
+            <button class="role-card selected" data-role="Bystander / Good Samaritan"><strong>Bystander / Good Samaritan</strong><span>Capture or scan an incident and alert emergency responders.</span></button>
+            <button class="role-card" data-role="Verified Hospital Staff"><strong>Verified Hospital Staff</strong><span>Review identity matches and activate the Golden-Hour card.</span></button>
+          </div>
+          <button class="login-submit" id="loginSubmit">Continue as Bystander / Good Samaritan</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo-screen" id="captureScreen" aria-label="Capture and offline scan">
+    <div class="screen-top">
+      <div><div class="eyebrow">Responder view</div><h2>Capture &amp; Offline Scan</h2></div>
+      <button class="screen-close" aria-label="Close" data-close-screen>×</button>
+    </div>
+    <div class="capture-wrap">
+      <div class="camera">
+        <video id="cameraFeed" autoplay muted playsinline></video>
+        <div class="camera-fallback" id="cameraFallback"><div style="text-align:center"><div style="font-size:44px">◎</div><strong>Camera preview unavailable</strong></div></div>
+        <div class="offline-badge"><i></i>No signal — queued for auto-sync</div>
+        <div class="face-box"></div>
+        <div class="capture-controls">
+          <button id="qrFallback">QR Fallback</button>
+          <button class="shutter" id="captureButton" aria-label="Capture patient"></button>
+          <button id="startCamera">Camera</button>
+        </div>
+      </div>
+      <aside class="capture-side">
+        <div class="card"><div class="label">Offline queue</div><div class="value" id="queueStatus">Waiting for match</div><div class="sync-progress"><i></i></div><span style="font-size:11px;color:var(--muted)">Encrypted data held on this device</span></div>
+        <div class="card"><div class="label">512-D match</div><div class="value" id="captureMatch">Not scanned</div></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="demo-screen" id="hospitalScreen" aria-label="Hospital match verification">
+    <div class="screen-top">
+      <div><div class="eyebrow">Verified hospital staff</div><h2>Match Verification</h2></div>
+      <button class="screen-close" aria-label="Close" data-close-screen>×</button>
+    </div>
+    <div class="hospital-wrap">
+      <aside class="match-panel">
+        <div class="label" style="color:#aeb8c7">512-D face embedding</div>
+        <div class="match-score"><div><strong>94.2%</strong><span>Match confidence</span></div></div>
+        <div class="confidence-bar"><i></i></div>
+        <p style="color:#bdc6d2;font-size:13px;line-height:1.6">Human identity confirmation required before protected medical details are unlocked.</p>
+        <button class="confirm-button" id="confirmMatch">Human Confirm Match</button>
+      </aside>
+      <article class="golden-card locked" id="goldenCard">
+        <div class="id-head">
+          <div class="name"><div class="cross"><span></span></div><div><h2>GOLDEN-HOUR CARD</h2><p>Hospital emergency record</p></div></div>
+          <div class="shield" id="hospitalRecord">ID • Locked</div>
+        </div>
+        <div class="details">
+          <div class="match-meta"><span id="matchStatus">Unverified</span><span id="triageStatus">Triage pending</span></div>
+          <h3 id="hospitalPatientName">Patient identity locked</h3>
+          <div class="blood">Blood type <b id="hospitalBlood">—</b></div>
+          <div class="data-grid">
+            <div><div class="label">Allergies</div><div class="value" id="hospitalAllergy">Locked</div></div>
+            <div><div class="label">Critical condition</div><div class="value" id="hospitalCondition">Locked</div></div>
+            <div><div class="label">Hospital</div><div class="value" id="hospitalWard">Locked</div></div>
+            <div><div class="label">Language</div><div class="value" id="hospitalLanguage">Locked</div></div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="demo-screen" id="familyScreen" aria-label="Family alert and live map">
+    <div class="screen-top">
+      <div><div class="eyebrow">Family view</div><h2>Escalating Family Alert</h2></div>
+      <button class="screen-close" aria-label="Close" data-close-screen>×</button>
+    </div>
+    <div class="family-wrap">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-time"><span>9:41</span><span>● ● ●</span></div>
+        <div class="alert-card">
+          <strong>Golden Hour Emergency</strong>
+          <p id="familyAlertText">A verified emergency has been detected. Route updates are in progress.</p>
+          <div class="channel"><i></i><span>WhatsApp sent</span></div>
+          <div class="channel"><i></i><span>SMS delivered</span></div>
+          <div class="channel"><i></i><span>Automated voice call ringing</span></div>
+        </div>
+      </div>
+      <article class="map-panel">
+        <div class="map-head">
+          <div><strong>Live hospital route</strong><span style="color:var(--muted);font-size:12px" id="familyHospital">Route updating</span></div>
+          <div class="triage-chip" id="familyTriage">Triage pending</div>
+        </div>
+        <div class="live-map">
+          <div class="route"></div><div class="route-dot start"></div><div class="route-dot end"></div>
+        </div>
+      </article>
+    </div>
+  </section>
+  <div class="toast" id="toast">Copied</div>
+  <script src="profiles.js"></script>
+  <script>
+    const notice = document.querySelector('#toast');
+    const profiles = window.EMERGENCY_PROFILES || [];
+    let noticeTimer;
+    let selectedProfile;
+
+    function showNotice(message) {
+      notice.textContent = message;
+      notice.classList.add('show');
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => notice.classList.remove('show'), 1800);
+    }
+
+    function profileAddress(recordId) {
+      const currentUrl = new URL(window.location.href);
+      currentUrl.search = '';
+      currentUrl.hash = '';
+      currentUrl.searchParams.set('id', recordId);
+      return currentUrl.toString();
+    }
+
+    function applyLocalChanges(profile) {
+      return {
+        ...profile,
+        patient_display_name: profile.patient_display_name || 'Unknown patient',
+        blood_group: profile.blood_group || 'Unknown',
+        approx_age: profile.approx_age || 'Unknown',
+        gender: profile.gender || 'Unknown',
+        known_allergies: profile.known_allergies || 'Unknown',
+        preferred_language: profile.preferred_language || 'Unknown',
+        hospital_triage_ward: profile.hospital_triage_ward || 'Unknown',
+        critical_conditions: profile.critical_conditions || 'Unknown',
+        contact_1_role: profile.contact_1_role ? profile.contact_1_role.replaceAll('_', ' ') : 'Emergency contact',
+        contact_2_role: profile.contact_2_role ? profile.contact_2_role.replaceAll('_', ' ') : 'Secondary contact'
+      };
+    }
+
+    function initials(value) {
+      return value.replace(/[^A-Za-z ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'GH';
+    }
+
+    function renderProfile(profile) {
+      selectedProfile = applyLocalChanges(profile);
+
+      document.querySelector('#patientName').textContent = selectedProfile.patient_display_name;
+      document.querySelector('#bloodGroup').textContent = selectedProfile.blood_group;
+      document.querySelector('#approxAge').textContent = selectedProfile.approx_age;
+      document.querySelector('#knownAllergies').textContent = selectedProfile.known_allergies;
+      document.querySelector('#gender').textContent = selectedProfile.gender;
+      document.querySelector('#language').textContent = selectedProfile.preferred_language;
+      document.querySelector('#hospital').textContent = selectedProfile.hospital_triage_ward;
+      document.querySelector('#allergyDetail').textContent = selectedProfile.known_allergies;
+      document.querySelector('#conditionDetail').textContent = selectedProfile.critical_conditions;
+      document.querySelector('#contactRole').textContent = selectedProfile.contact_1_role;
+      document.querySelector('#contactSecondary').textContent = selectedProfile.contact_2_role;
+      document.querySelector('#contactInitial').textContent = initials(selectedProfile.contact_1_role);
+      document.querySelector('#sidebarAvatar').textContent = initials(selectedProfile.patient_display_name);
+      document.querySelector('#sidebarName').textContent = selectedProfile.patient_display_name;
+      document.querySelector('.call').setAttribute(
+        'aria-label',
+        'Emergency contact: ' + selectedProfile.contact_1_role
+      );
+
+      document.querySelector('.shield').textContent = 'ID • ' + selectedProfile.record_id;
+      const statusText = document.querySelector('.status');
+      statusText.replaceChildren();
+      const statusDot = document.createElement('i');
+      statusText.append(statusDot, document.createTextNode(' ' + selectedProfile.qr_token_status.replaceAll('_', ' ')));
+      document.querySelector('.profile').querySelector('strong').textContent = selectedProfile.patient_display_name;
+
+      const address = profileAddress(selectedProfile.record_id);
+      const pageUrl = document.querySelector('#pageUrl');
+      pageUrl.textContent = address;
+      pageUrl.href = address;
+      document.querySelector('#emergencyQr').src =
+        'https://api.qrserver.com/v1/create-qr-code/?size=118x118&margin=4&data=' +
+        encodeURIComponent(address);
+      document.querySelector('#familyAlertText').textContent =
+        selectedProfile.patient_display_name + ' is under emergency triage review.';
+      document.querySelector('#familyHospital').textContent =
+        'Route to ' + selectedProfile.hospital_triage_ward;
+    }
+
+    const picker = document.querySelector('#profilePicker');
+    profiles.forEach((profile) => {
+      const option = document.createElement('option');
+      option.value = profile.record_id;
+      option.textContent = profile.patient_display_name + ' — ' + profile.record_id;
+      picker.appendChild(option);
+    });
+
+    const requestedId = new URL(window.location.href).searchParams.get('id');
+    const initialProfile = requestedId
+      ? profiles.find(profile => profile.record_id === requestedId)
+      : profiles.find(profile => profile.qr_token_status === 'Active_QR');
+
+    if (initialProfile) {
+      picker.value = initialProfile.record_id;
+      renderProfile(initialProfile);
+    } else if (requestedId) {
+      picker.value = '';
+      document.querySelector('#patientName').textContent = 'Record not found';
+      document.querySelector('#bloodGroup').textContent = 'Unknown';
+      document.querySelector('#knownAllergies').textContent = 'Unknown';
+      document.querySelector('#conditionDetail').textContent = 'No verified record';
+      document.querySelector('#pageUrl').textContent = 'Unknown profile';
+      document.querySelector('#emergencyQr').removeAttribute('src');
+      showNotice('No verified profile matches this QR');
+    }
+
+    picker.addEventListener('change', () => {
+      const profile = profiles.find(item => item.record_id === picker.value);
+      if (!profile) return;
+
+      const address = profileAddress(profile.record_id);
+      window.history.replaceState({}, '', address);
+      renderProfile(profile);
+    });
+
+    document.querySelectorAll('[data-toast]').forEach((button) => {
+      button.addEventListener('click', () => showNotice(button.dataset.toast));
+    });
+
+    document.querySelector('.panel-head .edit').addEventListener('click', () => {
+      if (!selectedProfile) return;
+      showNotice('Editing is disabled in the public prototype');
+    });
+
+    document.querySelector('#share').addEventListener('click', async () => {
+      if (!selectedProfile) return;
+      const shareDetails = {
+        title: selectedProfile.patient_display_name + ' - Emergency ID',
+        text: 'Emergency medical information for ' + selectedProfile.patient_display_name
+      };
+      const address = profileAddress(selectedProfile.record_id);
+
+      try {
+        if (navigator.share) {
+          await navigator.share({ ...shareDetails, url: address });
+        } else if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(address);
+          showNotice('Emergency ID link copied');
+        } else {
+          const temporaryInput = document.createElement('textarea');
+          temporaryInput.value = address;
+          temporaryInput.setAttribute('readonly', '');
+          temporaryInput.style.position = 'fixed';
+          temporaryInput.style.opacity = '0';
+          document.body.appendChild(temporaryInput);
+          temporaryInput.select();
+          const copied = document.execCommand('copy');
+          temporaryInput.remove();
+          showNotice(copied ? 'Emergency ID link copied' : 'Unable to copy emergency ID link');
+        }
+      } catch (error) {
+        showNotice('Sharing cancelled');
+      }
+    });
+
+    document.querySelector('#download').addEventListener('click', () => {
+      if (!selectedProfile) return;
+      const card = [
+        'Golden Hour Emergency ID',
+        'Record: ' + selectedProfile.record_id,
+        'Name: ' + selectedProfile.patient_display_name,
+        'Blood type: ' + selectedProfile.blood_group,
+        'Known allergies: ' + selectedProfile.known_allergies,
+        'Critical condition: ' + selectedProfile.critical_conditions,
+        'Primary triage location: ' + selectedProfile.hospital_triage_ward
+      ].join('\n');
+      const cardFile = new Blob([card], { type: 'text/plain;charset=utf-8' });
+      const cardLink = document.createElement('a');
+      cardLink.href = URL.createObjectURL(cardFile);
+      cardLink.download = selectedProfile.record_id + '-emergency-id.txt';
+      cardLink.click();
+      setTimeout(() => URL.revokeObjectURL(cardLink.href), 1000);
+      showNotice('Emergency card downloaded');
+    });
+
+    function openScreen(id) {
+      document.querySelectorAll('.demo-screen').forEach(screen => screen.classList.remove('open'));
+      document.querySelector('#' + id).classList.add('open');
+    }
+
+    document.querySelector('#openLogin').addEventListener('click', () => openScreen('loginScreen'));
+
+    document.querySelectorAll('[data-close-screen]').forEach(button => {
+      button.addEventListener('click', () => button.closest('.demo-screen').classList.remove('open'));
+    });
+
+    document.querySelectorAll('[data-open-screen]').forEach(button => {
+      button.addEventListener('click', () => openScreen(button.dataset.openScreen));
+    });
+
+    document.querySelectorAll('.login-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.login-tab').forEach(item => item.classList.remove('active'));
+        tab.classList.add('active');
+        const mobile = tab.dataset.auth === 'mobile';
+        document.querySelector('#authInput').type = mobile ? 'tel' : 'text';
+        document.querySelector('#authInput').removeAttribute('maxLength');
+        document.querySelector('#authInput').value = '';
+        document.querySelector('#authInput').placeholder = mobile ? 'Enter mobile number' : 'Enter 14-digit ABHA address';
+        document.querySelector('#sendOtp').textContent = mobile ? 'Send OTP' : 'Verify';
+      });
+    });
+
+    let otpVerified = false;
+    document.querySelector('#sendOtp').addEventListener('click', () => {
+      const input = document.querySelector('#authInput');
+      if (document.querySelector('#sendOtp').textContent === 'Verify OTP') {
+        if (!/^\d{6}$/.test(input.value.trim())) {
+          showNotice('Enter the 6-digit OTP');
+          input.focus();
+          return;
+        }
+        otpVerified = true;
+        showNotice('Mobile OTP verified');
+        return;
+      }
+      if (!input.value.trim()) {
+        showNotice('Enter a mobile number or ABHA address');
+        input.focus();
+        return;
+      }
+      const mobileTab = document.querySelector('.login-tab.active').dataset.auth === 'mobile';
+      if (mobileTab) {
+        input.value = '';
+        input.type = 'text';
+        input.inputMode = 'numeric';
+        input.maxLength = 6;
+        input.placeholder = 'Enter 6-digit OTP';
+        document.querySelector('#sendOtp').textContent = 'Verify OTP';
+        showNotice('Secure verification code sent');
+      } else {
+        showNotice('ABHA identity verified');
+      }
+    });
+
+    let selectedRole = 'Bystander / Good Samaritan';
+    document.querySelectorAll('.role-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.role-card').forEach(item => item.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedRole = card.dataset.role;
+        document.querySelector('#loginSubmit').textContent = 'Continue as ' + selectedRole;
+      });
+    });
+
+    document.querySelector('#loginSubmit').addEventListener('click', () => {
+      const mobileTab = document.querySelector('.login-tab.active').dataset.auth === 'mobile';
+      if (mobileTab && !otpVerified) {
+        showNotice('Verify the 6-digit mobile OTP first');
+        return;
+      }
+      document.querySelector('#loginScreen').classList.remove('open');
+      showNotice('Signed in as ' + selectedRole);
+      openScreen(selectedRole === 'Verified Hospital Staff' ? 'hospitalScreen' : 'captureScreen');
+    });
+
+    document.querySelector('#startCamera').addEventListener('click', async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showNotice('Camera unavailable — offline capture retained');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        const feed = document.querySelector('#cameraFeed');
+        feed.srcObject = stream;
+        document.querySelector('#cameraFallback').classList.add('hidden');
+        showNotice('Camera connected');
+      } catch (error) {
+        showNotice('Camera permission unavailable');
+      }
+    });
+
+    document.querySelector('#captureButton').addEventListener('click', () => {
+      document.querySelector('#captureMatch').textContent = '94.2% — Pending confirmation';
+      document.querySelector('#queueStatus').textContent = 'Match queued · auto-sync ready';
+      showNotice('Face capture queued securely');
+    });
+
+    document.querySelector('#qrFallback').addEventListener('click', () => {
+      if (!selectedProfile) return;
+      document.querySelector('#captureMatch').textContent = 'QR verified — 94.2% identity';
+      document.querySelector('#queueStatus').textContent = 'QR match synced';
+      showNotice('QR profile matched: ' + selectedProfile.record_id);
+    });
+
+    document.querySelector('#confirmMatch').addEventListener('click', () => {
+      if (!selectedProfile) return;
+      const card = document.querySelector('#goldenCard');
+      card.classList.remove('locked');
+      document.querySelector('#matchStatus').textContent = '94.2% Match — Human Confirmed';
+      document.querySelector('#triageStatus').textContent = 'Red/Blue triage activated';
+      document.querySelector('#hospitalRecord').textContent = 'ID • ' + selectedProfile.record_id;
+      document.querySelector('#hospitalPatientName').textContent = selectedProfile.patient_display_name;
+      document.querySelector('#hospitalBlood').textContent = selectedProfile.blood_group;
+      document.querySelector('#hospitalAllergy').textContent = selectedProfile.known_allergies;
+      document.querySelector('#hospitalCondition').textContent = selectedProfile.critical_conditions;
+      document.querySelector('#hospitalWard').textContent = selectedProfile.hospital_triage_ward;
+      document.querySelector('#hospitalLanguage').textContent = selectedProfile.preferred_language;
+      document.querySelector('#familyAlertText').textContent =
+        selectedProfile.patient_display_name + ' is under verified hospital triage at ' + selectedProfile.hospital_triage_ward + '.';
+      document.querySelector('#familyHospital').textContent = selectedProfile.hospital_triage_ward;
+      document.querySelector('#familyTriage').textContent = 'Triage: Red/Blue active';
+      showNotice('Golden-Hour card unlocked');
+    });
+
+    document.querySelectorAll('nav button').forEach((item) => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('nav button').forEach((navItem) => navItem.classList.remove('active'));
+        item.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
